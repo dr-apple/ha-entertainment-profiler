@@ -53,7 +53,8 @@
           "title_mode": "Title for series / movies",
           "title_attribute": "Own attribute (only for \"Own attribute\")",
           "require_playing": "Active only while the player is playing",
-          "learn": "Learn profiles"
+          "learn": "Learn profiles",
+          "paused_timeout": "Ignore pause after (minutes)"
         },
         "data_description": {
           "receiver_source": "Optional. Leave empty to use only the player state.",
@@ -61,7 +62,8 @@
           "require_playing": "Switch off if the receiver input alone decides (the player may be idle).",
           "learn": "Store your manual changes as the profile of this source.",
           "apps": "Optional. Compared with the player's `app_name` attribute, e.g. when an Apple TV plays several apps. Empty = any app.",
-          "title_attribute": "If the value is empty or just a year (common for movies), the media title is used."
+          "title_attribute": "If the value is empty or just a year (common for movies), the media title is used.",
+          "paused_timeout": "0 = never. A player that stays paused longer no longer counts as active (e.g. the Apple TV keeps old metadata when another app plays)."
         }
       },
       "edit_source": {
@@ -80,11 +82,13 @@
           "title_mode": "Title for series / movies",
           "title_attribute": "Own attribute (only for \"Own attribute\")",
           "require_playing": "Active only while the player is playing",
-          "learn": "Learn profiles"
+          "learn": "Learn profiles",
+          "paused_timeout": "Ignore pause after (minutes)"
         },
         "data_description": {
           "apps": "Optional. Compared with the player's `app_name` attribute, e.g. when an Apple TV plays several apps. Empty = any app.",
-          "title_attribute": "If the value is empty or just a year (common for movies), the media title is used."
+          "title_attribute": "If the value is empty or just a year (common for movies), the media title is used.",
+          "paused_timeout": "0 = never. A player that stays paused longer no longer counts as active (e.g. the Apple TV keeps old metadata when another app plays)."
         }
       },
       "remove_source": {

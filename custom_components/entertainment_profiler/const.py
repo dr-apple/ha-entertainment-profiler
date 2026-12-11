@@ -36,6 +36,7 @@ CONF_SRC_TITLE_MODE = "title_mode"
 CONF_SRC_TITLE_ATTRIBUTE = "title_attribute"
 CONF_SRC_REQUIRE_PLAYING = "require_playing"
 CONF_SRC_LEARN = "learn"
+CONF_SRC_PAUSED_TIMEOUT = "paused_timeout"
 
 TITLE_NONE = "none"
 TITLE_AUTO = "auto"

@@ -36,6 +36,7 @@ from .const import (
     CONF_SRC_LEARN,
     CONF_SRC_PLAYER,
     CONF_SRC_RECEIVER_SOURCE,
+    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_REQUIRE_PLAYING,
     CONF_SRC_TITLE_ATTRIBUTE,
     CONF_SRC_TITLE_MODE,
@@ -300,6 +301,17 @@ class EntertainmentProfilerOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_SRC_REQUIRE_PLAYING, default=defaults.get(CONF_SRC_REQUIRE_PLAYING, True)
                 ): bool,
+                vol.Required(
+                    CONF_SRC_PAUSED_TIMEOUT, default=defaults.get(CONF_SRC_PAUSED_TIMEOUT, 0)
+                ): selector.NumberSelector(
+                    selector.NumberSelectorConfig(
+                        min=0,
+                        max=720,
+                        step=1,
+                        unit_of_measurement="min",
+                        mode=selector.NumberSelectorMode.BOX,
+                    )
+                ),
                 vol.Required(CONF_SRC_LEARN, default=defaults.get(CONF_SRC_LEARN, True)): bool,
             }
         )
@@ -308,6 +320,7 @@ class EntertainmentProfilerOptionsFlow(OptionsFlow):
     def _clean_source(user_input: dict[str, Any]) -> dict[str, Any]:
         source = dict(user_input)
         source[CONF_SRC_LABEL] = source[CONF_SRC_LABEL].strip()
+        source[CONF_SRC_PAUSED_TIMEOUT] = int(source.get(CONF_SRC_PAUSED_TIMEOUT) or 0)
         for opt in (CONF_SRC_RECEIVER_SOURCE, CONF_SRC_TITLE_ATTRIBUTE):
             if not (source.get(opt) or "").strip():
                 source.pop(opt, None)

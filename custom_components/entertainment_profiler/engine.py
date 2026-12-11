@@ -37,6 +37,7 @@ from .const import (
     CONF_SRC_LEARN,
     CONF_SRC_PLAYER,
     CONF_SRC_RECEIVER_SOURCE,
+    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_REQUIRE_PLAYING,
     CONF_SRC_TITLE_ATTRIBUTE,
     CONF_SRC_TITLE_MODE,
@@ -177,6 +178,7 @@ class ProfilerEngine:
         self._unsubs: list[CALLBACK_TYPE] = []
         self._debounce_cancel: CALLBACK_TYPE | None = None
         self._learn_cancel: CALLBACK_TYPE | None = None
+        self._pause_cancel: CALLBACK_TYPE | None = None
         self._apply_cancel: CALLBACK_TYPE | None = None
         self._apply_task: asyncio.Task | None = None
 
@@ -225,7 +227,7 @@ class ProfilerEngine:
         for unsub in self._unsubs:
             unsub()
         self._unsubs.clear()
-        for attr in ("_debounce_cancel", "_learn_cancel", "_apply_cancel"):
+        for attr in ("_debounce_cancel", "_learn_cancel", "_apply_cancel", "_pause_cancel"):
             cancel = getattr(self, attr)
             if cancel:
                 cancel()
@@ -253,6 +255,45 @@ class ProfilerEngine:
         """``series`` / ``movie`` for the player of ``source`` (``None`` = unknown)."""
         player = source.get(CONF_SRC_PLAYER) if source else None
         return media_kind(self.hass.states.get(player) if player else None, source)
+
+    @staticmethod
+    def _paused_timeout(src: dict[str, Any]) -> float:
+        try:
+            return max(0.0, float(src.get(CONF_SRC_PAUSED_TIMEOUT) or 0)) * 60
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _paused_too_long(self, player_state: State | None, src: dict[str, Any]) -> bool:
+        """True if the player has been paused for longer than the source allows.
+
+        Players such as the Apple TV keep the metadata of the last app that
+        reported one, e.g. when another app does not report anything.
+        """
+        limit = self._paused_timeout(src)
+        if limit <= 0 or player_state is None or player_state.state != "paused":
+            return False
+        return (dt_util.utcnow() - player_state.last_changed).total_seconds() >= limit
+
+    @callback
+    def _schedule_pause_recheck(self, src: dict[str, Any] | None) -> None:
+        """Check again when the paused period of the active source runs out."""
+        if self._pause_cancel:
+            self._pause_cancel()
+            self._pause_cancel = None
+        if not src:
+            return
+        limit = self._paused_timeout(src)
+        player_state = self.hass.states.get(src.get(CONF_SRC_PLAYER, ""))
+        if limit <= 0 or player_state is None or player_state.state != "paused":
+            return
+        remaining = limit - (dt_util.utcnow() - player_state.last_changed).total_seconds()
+
+        @callback
+        def _recheck(_now: datetime) -> None:
+            self._pause_cancel = None
+            self._check_key()
+
+        self._pause_cancel = async_call_later(self.hass, max(remaining, 1) + 1, _recheck)
 
     def compute_key(self) -> tuple[str | None, dict[str, Any] | None, str | None]:
         """Work out the profile key from the current states.
@@ -284,6 +325,8 @@ class ProfilerEngine:
             ):
                 continue
             if not app_matches(player_state, src.get(CONF_SRC_APPS)):
+                continue
+            if self._paused_too_long(player_state, src):
                 continue
             label = str(src[CONF_SRC_LABEL])
             title = resolve_title(
@@ -340,6 +383,7 @@ class ProfilerEngine:
     def _check_key(self) -> None:
         key, source, title = self.compute_key()
         kind = self.current_media_kind(source)
+        self._schedule_pause_recheck(source)
         if key == self.key:
             # Title attributes (or the media kind) may update without changing the key.
             if source is not self.source or title != self.title or kind != self.kind:
