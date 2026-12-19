@@ -117,12 +117,14 @@
           "notify_entity": "Benachrichtigungsziel (optional)",
           "notify_apply": "Melden, wenn ein Profil angewendet wird",
           "notify_learn": "Melden, wenn ein Profil gelernt wird",
-          "key_with_label": "App-Namen in den Schlüssel aufnehmen (App|Titel)"
+          "key_with_label": "App-Namen in den Schlüssel aufnehmen (App|Titel)",
+          "ignore_sound_modes": "In diesen Klangmodi nichts tun"
         },
         "data_description": {
           "key_stable": "Verhindert, dass automatische Änderungen kurz nach dem Start eines Titels mitgelernt werden.",
           "idle_label": "Gilt, wenn der Receiver an ist, aber keine Quelle passt. Wird nie gelernt.",
-          "key_with_label": "Aus: Der Schlüssel ist nur der Titel, damit teilt sich eine Serie ein Profil über alle Apps. Ohne Titel bleibt der App-Name der Schlüssel."
+          "key_with_label": "Aus: Der Schlüssel ist nur der Titel, damit teilt sich eine Serie ein Profil über alle Apps. Ohne Titel bleibt der App-Name der Schlüssel.",
+          "ignore_sound_modes": "Solange der Receiver in einem dieser Klangmodi läuft, wird kein Profil angewendet oder gelernt, z. B. bei Mehrkanal-Stereo für Musik."
         }
       }
     },

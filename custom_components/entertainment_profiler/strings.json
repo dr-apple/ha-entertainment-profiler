@@ -117,12 +117,14 @@
           "notify_entity": "Notification target (optional)",
           "notify_apply": "Notify when a profile is applied",
           "notify_learn": "Notify when a profile is learned",
-          "key_with_label": "Include the app name in the key (App|Title)"
+          "key_with_label": "Include the app name in the key (App|Title)",
+          "ignore_sound_modes": "Do nothing in these sound modes"
         },
         "data_description": {
           "key_stable": "Prevents automatic changes right after a title started from being learned.",
           "idle_label": "Used when the receiver is on but no source matches. It is never learned.",
-          "key_with_label": "Off: the key is only the title, so a series shares one profile across all apps. Without a title the app name stays the key."
+          "key_with_label": "Off: the key is only the title, so a series shares one profile across all apps. Without a title the app name stays the key.",
+          "ignore_sound_modes": "While the receiver is in one of these sound modes, no profile is applied or learned, e.g. a multi-channel stereo mode used for music."
         }
       }
     },

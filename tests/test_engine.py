@@ -350,3 +350,24 @@ async def test_sensor_media_attributes(hass: HomeAssistant) -> None:
     )
     await hass.async_block_till_done()
     assert hass.states.get(KEY_SENSOR).attributes["media_kind"] == "movie"
+
+
+async def test_ignored_sound_mode(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, ignore_sound_modes=["Music"])
+    engine = entry.runtime_data
+    engine.store.set("SmartTube", {SUB_SWITCH: True})
+    switch = async_mock_service(hass, "switch", "turn_on")
+
+    # In an ignored sound mode a new key applies nothing and learns nothing.
+    set_receiver(hass, source="TV Audio", mode="Music")
+    await hass.async_block_till_done()
+    assert engine.key == "SmartTube"
+    assert engine.standing_back
+    assert not engine.can_learn()
+    assert not switch
+
+    # Leaving the mode applies the profile of the active key.
+    set_receiver(hass, source="TV Audio", mode="Stereo")
+    await hass.async_block_till_done()
+    assert not engine.standing_back
+    assert len(switch) == 1

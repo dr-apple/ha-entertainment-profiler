@@ -110,6 +110,7 @@ good start:
 | Learn only after the same title played for | 40 s | Keeps the receiver's own start-of-title changes out of your profiles. |
 | Wait for the receiver to reach the volume | 20 s | Then the command is repeated. |
 | Idle profile name | *(off)* | For example `Idle`. |
+| Do nothing in these sound modes | *(none)* | While the receiver is in one of them, nothing is applied or learned (e.g. multi-channel stereo for music). |
 | Include the app name in the key | on | Off: the key is only the title (`The Simpsons` instead of `Disney+\|The Simpsons`). Without a title the app name stays. |
 
 ## Example: receiver + subwoofer + three sources

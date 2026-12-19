@@ -25,6 +25,7 @@ CONF_NOTIFY_ENTITY = "notify_entity"
 CONF_NOTIFY_APPLY = "notify_apply"
 CONF_NOTIFY_LEARN = "notify_learn"
 CONF_KEY_WITH_LABEL = "key_with_label"
+CONF_IGNORE_SOUND_MODES = "ignore_sound_modes"
 
 # --- source definition -------------------------------------------------------
 CONF_SRC_ID = "id"

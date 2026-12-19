@@ -19,6 +19,7 @@ from .const import (
     CONF_APPLY_DELAY,
     CONF_CONTROLS,
     CONF_IDLE_LABEL,
+    CONF_IGNORE_SOUND_MODES,
     CONF_KEY_DEBOUNCE,
     CONF_KEY_STABLE,
     CONF_KEY_WITH_LABEL,
@@ -34,9 +35,9 @@ from .const import (
     CONF_SRC_ID,
     CONF_SRC_LABEL,
     CONF_SRC_LEARN,
+    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_PLAYER,
     CONF_SRC_RECEIVER_SOURCE,
-    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_REQUIRE_PLAYING,
     CONF_SRC_TITLE_ATTRIBUTE,
     CONF_SRC_TITLE_MODE,
@@ -203,6 +204,7 @@ class EntertainmentProfilerOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
+            user_input.setdefault(CONF_IGNORE_SOUND_MODES, [])
             if CONF_NOTIFY_ENTITY not in user_input:
                 user_input[CONF_NOTIFY_ENTITY] = None
             return self._save(**user_input)
@@ -210,6 +212,12 @@ class EntertainmentProfilerOptionsFlow(OptionsFlow):
 
         def d(name: str, default: Any) -> Any:
             return o.get(name, default)
+
+        receiver = self.config_entry.data.get(CONF_RECEIVER)
+        state = self.hass.states.get(receiver) if receiver else None
+        modes = [str(m) for m in (state.attributes.get("sound_mode_list") or [])] if state else []
+        ignored = list(d(CONF_IGNORE_SOUND_MODES, []))
+        modes += [m for m in ignored if m not in modes]
 
         schema = vol.Schema(
             {
@@ -237,6 +245,17 @@ class EntertainmentProfilerOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_IDLE_LABEL, default=d(CONF_IDLE_LABEL, DEFAULT_IDLE_LABEL)
                 ): selector.TextSelector(),
+                vol.Optional(
+                    CONF_IGNORE_SOUND_MODES,
+                    description={"suggested_value": ignored},
+                ): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=modes,
+                        multiple=True,
+                        custom_value=True,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
                 vol.Optional(
                     CONF_NOTIFY_ENTITY,
                     description={"suggested_value": o.get(CONF_NOTIFY_ENTITY)},

@@ -114,6 +114,7 @@ Vorgaben sind ein guter Start:
 | Warten, bis der Receiver die Lautstärke erreicht | 20 s | Danach wird der Befehl wiederholt. |
 | Name des Leerlauf-Profils | *(aus)* | Zum Beispiel `Leerlauf`. |
 | App-Namen in den Schlüssel aufnehmen | an | Aus: Schlüssel ist nur der Titel (`Die Simpsons` statt `Disney+\|Die Simpsons`). Ohne Titel bleibt der App-Name. |
+| In diesen Klangmodi nichts tun | *(keine)* | Solange der Receiver in einem davon läuft, wird nichts angewendet oder gelernt (z. B. Mehrkanal-Stereo für Musik). |
 
 ## Beispiel: Receiver + Subwoofer + drei Quellen
 

@@ -22,6 +22,7 @@ from .const import (
     CONF_APPLY_DELAY,
     CONF_CONTROLS,
     CONF_IDLE_LABEL,
+    CONF_IGNORE_SOUND_MODES,
     CONF_KEY_DEBOUNCE,
     CONF_KEY_STABLE,
     CONF_KEY_WITH_LABEL,
@@ -35,9 +36,9 @@ from .const import (
     CONF_SRC_APPS,
     CONF_SRC_LABEL,
     CONF_SRC_LEARN,
+    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_PLAYER,
     CONF_SRC_RECEIVER_SOURCE,
-    CONF_SRC_PAUSED_TIMEOUT,
     CONF_SRC_REQUIRE_PLAYING,
     CONF_SRC_TITLE_ATTRIBUTE,
     CONF_SRC_TITLE_MODE,
@@ -181,6 +182,8 @@ class ProfilerEngine:
         self._pause_cancel: CALLBACK_TYPE | None = None
         self._apply_cancel: CALLBACK_TYPE | None = None
         self._apply_task: asyncio.Task | None = None
+        # Sound mode the engine selected itself; that one never counts as ignored.
+        self._own_sound_mode: str | None = None
 
     # ------------------------------------------------------------------ config
     @property
@@ -206,6 +209,21 @@ class ProfilerEngine:
     @property
     def idle_label(self) -> str:
         return str(self._opt(CONF_IDLE_LABEL, DEFAULT_IDLE_LABEL)).strip()
+
+    @property
+    def ignore_sound_modes(self) -> set[str]:
+        return {str(m).casefold() for m in self._opt(CONF_IGNORE_SOUND_MODES, [])}
+
+    def _is_ignored_mode(self, mode: Any) -> bool:
+        if not isinstance(mode, str) or mode == self._own_sound_mode:
+            return False
+        return mode.casefold() in self.ignore_sound_modes
+
+    @property
+    def standing_back(self) -> bool:
+        """True while the receiver is in a sound mode the profiler leaves alone."""
+        state = self.hass.states.get(self.receiver) if self.receiver else None
+        return state is not None and self._is_ignored_mode(state.attributes.get("sound_mode"))
 
     # --------------------------------------------------------------- lifecycle
     async def async_start(self) -> None:
@@ -352,6 +370,11 @@ class ProfilerEngine:
         new_state = event.data["new_state"]
         old_state = event.data["old_state"]
 
+        if entity_id == self.receiver and new_state is not None and old_state is not None:
+            self._on_sound_mode(
+                old_state.attributes.get("sound_mode"), new_state.attributes.get("sound_mode")
+            )
+
         if (
             entity_id in self.controls
             and new_state is not None
@@ -362,6 +385,29 @@ class ProfilerEngine:
 
         # Any change of receiver / player may change the key.
         self._schedule_key_check()
+
+    @callback
+    def _on_sound_mode(self, old: Any, new: Any) -> None:
+        if new is None or new == old:
+            return
+        was_ignored = self._is_ignored_mode(old)
+        if new != self._own_sound_mode:
+            self._own_sound_mode = None
+        if self._is_ignored_mode(new):
+            # Stop whatever is pending so nothing gets overwritten.
+            self._cancel_pending()
+        elif was_ignored and self.key is not None and self.auto_apply:
+            self._schedule_apply(self.key)
+
+    @callback
+    def _cancel_pending(self) -> None:
+        for attr in ("_apply_cancel", "_learn_cancel"):
+            cancel = getattr(self, attr)
+            if cancel:
+                cancel()
+                setattr(self, attr, None)
+        if self._apply_task and not self._apply_task.done():
+            self._apply_task.cancel()
 
     @callback
     def _schedule_key_check(self) -> None:
@@ -425,6 +471,9 @@ class ProfilerEngine:
         # A new switch restarts a running apply (like automation mode "restart").
         if self._apply_task and not self._apply_task.done():
             self._apply_task.cancel()
+        if self.standing_back:
+            _LOGGER.debug("Ignored sound mode, not applying %s", key)
+            return
         self._apply_task = self.entry.async_create_background_task(
             self.hass, self.async_apply(key), f"{self.entry.title} apply {key}"
         )
@@ -513,6 +562,8 @@ class ProfilerEngine:
         mode = value.get("sound_mode")
         if mode and mode != state.attributes.get("sound_mode"):
             if mode in (state.attributes.get("sound_mode_list") or []):
+                if entity_id == self.receiver:
+                    self._own_sound_mode = mode
                 await self._call(
                     "media_player",
                     "select_sound_mode",
@@ -652,6 +703,8 @@ class ProfilerEngine:
 
     def can_learn(self) -> bool:
         if not self.learning or self.applying or self.key is None:
+            return False
+        if self.standing_back:
             return False
         if self.source is None:  # idle label
             return False
